@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+<meta name="author" content="Sarah Ayton and Yiye Zhang" />
+
+<meta name="date" content="2026-05-21" />
+
+<title>DICErClust Illustrated Example: Heart Failure Risk Stratification</title>
+
+<script>// Pandoc 2.9 adds attributes on both header and div. We remove the former (to
+// be compatible with the behavior of Pandoc < 2.8).
+document.addEventListener('DOMContentLoaded', function(e) {
+  var hs = document.querySelectorAll("div.section[class*='level'] > :first-child");
+  var i, h, a;
+  for (i = 0; i < hs.length; i++) {
+    h = hs[i];
+    if (!/^h[1-6]$/i.test(h.tagName)) continue;  // it should be a header h1-h6
+    a = h.attributes;
+    while (a.length > 0) h.removeAttribute(a[0].name);
+  }
+});
+</script>
+
+<style type="text/css">
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+span.underline{text-decoration: underline;}
+div.column{display: inline-block; vertical-align: top; width: 50%;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+</style>
+
+
+
+<style type="text/css">
+code {
+white-space: pre;
+}
+.sourceCode {
+overflow: visible;
+}
+</style>
+<style type="text/css" data-origin="pandoc">
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+{ counter-reset: source-line 0; }
+pre.numberSource code > span
+{ position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+{ content: counter(source-line);
+position: relative; left: -1em; text-align: right; vertical-align: baseline;
+border: none; display: inline-block;
+-webkit-touch-callout: none; -webkit-user-select: none;
+-khtml-user-select: none; -moz-user-select: none;
+-ms-user-select: none; user-select: none;
+padding: 0 4px; width: 4em;
+color: #aaaaaa;
+}
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa; padding-left: 4px; }
+div.sourceCode
+{ }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } 
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.at { color: #7d9029; } 
+code span.bn { color: #40a070; } 
+code span.bu { color: #008000; } 
+code span.cf { color: #007020; font-weight: bold; } 
+code span.ch { color: #4070a0; } 
+code span.cn { color: #880000; } 
+code span.co { color: #60a0b0; font-style: italic; } 
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.do { color: #ba2121; font-style: italic; } 
+code span.dt { color: #902000; } 
+code span.dv { color: #40a070; } 
+code span.er { color: #ff0000; font-weight: bold; } 
+code span.ex { } 
+code span.fl { color: #40a070; } 
+code span.fu { color: #06287e; } 
+code span.im { color: #008000; font-weight: bold; } 
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.kw { color: #007020; font-weight: bold; } 
+code span.op { color: #666666; } 
+code span.ot { color: #007020; } 
+code span.pp { color: #bc7a00; } 
+code span.sc { color: #4070a0; } 
+code span.ss { color: #bb6688; } 
+code span.st { color: #4070a0; } 
+code span.va { color: #19177c; } 
+code span.vs { color: #4070a0; } 
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } 
+</style>
+<script>
+// apply pandoc div.sourceCode style to pre.sourceCode instead
+(function() {
+  var sheets = document.styleSheets;
+  for (var i = 0; i < sheets.length; i++) {
+    if (sheets[i].ownerNode.dataset["origin"] !== "pandoc") continue;
+    try { var rules = sheets[i].cssRules; } catch (e) { continue; }
+    var j = 0;
+    while (j < rules.length) {
+      var rule = rules[j];
+      // check if there is a div.sourceCode rule
+      if (rule.type !== rule.STYLE_RULE || rule.selectorText !== "div.sourceCode") {
+        j++;
+        continue;
+      }
+      var style = rule.style.cssText;
+      // check if color or background-color is set
+      if (rule.style.color === '' && rule.style.backgroundColor === '') {
+        j++;
+        continue;
+      }
+      // replace div.sourceCode by a pre.sourceCode rule
+      sheets[i].deleteRule(j);
+      sheets[i].insertRule('pre.sourceCode{' + style + '}', j);
+    }
+  }
+})();
+</script>
+
+
+
+
+<style type="text/css">body {
+background-color: #fff;
+margin: 1em auto;
+max-width: 700px;
+overflow: visible;
+padding-left: 2em;
+padding-right: 2em;
+font-family: "Open Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+font-size: 14px;
+line-height: 1.35;
+}
+#TOC {
+clear: both;
+margin: 0 0 10px 10px;
+padding: 4px;
+width: 400px;
+border: 1px solid #CCCCCC;
+border-radius: 5px;
+background-color: #f6f6f6;
+font-size: 13px;
+line-height: 1.3;
+}
+#TOC .toctitle {
+font-weight: bold;
+font-size: 15px;
+margin-left: 5px;
+}
+#TOC ul {
+padding-left: 40px;
+margin-left: -1.5em;
+margin-top: 5px;
+margin-bottom: 5px;
+}
+#TOC ul ul {
+margin-left: -2em;
+}
+#TOC li {
+line-height: 16px;
+}
+table {
+margin: 1em auto;
+border-width: 1px;
+border-color: #DDDDDD;
+border-style: outset;
+border-collapse: collapse;
+}
+table th {
+border-width: 2px;
+padding: 5px;
+border-style: inset;
+}
+table td {
+border-width: 1px;
+border-style: inset;
+line-height: 18px;
+padding: 5px 5px;
+}
+table, table th, table td {
+border-left-style: none;
+border-right-style: none;
+}
+table thead, table tr.even {
+background-color: #f7f7f7;
+}
+p {
+margin: 0.5em 0;
+}
+blockquote {
+background-color: #f6f6f6;
+padding: 0.25em 0.75em;
+}
+hr {
+border-style: solid;
+border: none;
+border-top: 1px solid #777;
+margin: 28px 0;
+}
+dl {
+margin-left: 0;
+}
+dl dd {
+margin-bottom: 13px;
+margin-left: 13px;
+}
+dl dt {
+font-weight: bold;
+}
+ul {
+margin-top: 0;
+}
+ul li {
+list-style: circle outside;
+}
+ul ul {
+margin-bottom: 0;
+}
+pre, code {
+background-color: #f7f7f7;
+border-radius: 3px;
+color: #333;
+white-space: pre-wrap; 
+}
+pre {
+border-radius: 3px;
+margin: 5px 0px 10px 0px;
+padding: 10px;
+}
+pre:not([class]) {
+background-color: #f7f7f7;
+}
+code {
+font-family: Consolas, Monaco, 'Courier New', monospace;
+font-size: 85%;
+}
+p > code, li > code {
+padding: 2px 0px;
+}
+div.figure {
+text-align: center;
+}
+img {
+background-color: #FFFFFF;
+padding: 2px;
+border: 1px solid #DDDDDD;
+border-radius: 3px;
+border: 1px solid #CCCCCC;
+margin: 0 5px;
+}
+h1 {
+margin-top: 0;
+font-size: 35px;
+line-height: 40px;
+}
+h2 {
+border-bottom: 4px solid #f7f7f7;
+padding-top: 10px;
+padding-bottom: 2px;
+font-size: 145%;
+}
+h3 {
+border-bottom: 2px solid #f7f7f7;
+padding-top: 10px;
+font-size: 120%;
+}
+h4 {
+border-bottom: 1px solid #f7f7f7;
+margin-left: 8px;
+font-size: 105%;
+}
+h5, h6 {
+border-bottom: 1px solid #ccc;
+font-size: 105%;
+}
+a {
+color: #0033dd;
+text-decoration: none;
+}
+a:hover {
+color: #6666ff; }
+a:visited {
+color: #800080; }
+a:visited:hover {
+color: #BB00BB; }
+a[href^="http:"] {
+text-decoration: underline; }
+a[href^="https:"] {
+text-decoration: underline; }
+
+code > span.kw { color: #555; font-weight: bold; } 
+code > span.dt { color: #902000; } 
+code > span.dv { color: #40a070; } 
+code > span.bn { color: #d14; } 
+code > span.fl { color: #d14; } 
+code > span.ch { color: #d14; } 
+code > span.st { color: #d14; } 
+code > span.co { color: #888888; font-style: italic; } 
+code > span.ot { color: #007020; } 
+code > span.al { color: #ff0000; font-weight: bold; } 
+code > span.fu { color: #900; font-weight: bold; } 
+code > span.er { color: #a61717; background-color: #e3d2d2; } 
+</style>
+
+
+
+
+</head>
+
+<body>
+
+
+
+
+<h1 class="title toc-ignore">DICErClust Illustrated Example: Heart
+Failure Risk Stratification</h1>
+<h4 class="author">Sarah Ayton and Yiye Zhang</h4>
+<h4 class="date">2026-05-21</h4>
+
+
+<div id="TOC">
+<ul>
+<li><a href="#overview" id="toc-overview">Overview</a></li>
+<li><a href="#load-dicerclust" id="toc-load-dicerclust">1. Load
+DICErClust</a></li>
+<li><a href="#download-the-uci-heart-failure-dataset" id="toc-download-the-uci-heart-failure-dataset">2. Download the UCI
+Heart Failure dataset</a></li>
+<li><a href="#feature-engineering" id="toc-feature-engineering">3.
+Feature engineering</a></li>
+<li><a href="#stratified-train-test-split" id="toc-stratified-train-test-split">4. Stratified train / test
+split</a></li>
+<li><a href="#serialise-data-in-dicerclust-format" id="toc-serialise-data-in-dicerclust-format">5. Serialise data in
+DICErClust format</a></li>
+<li><a href="#configure-dicer" id="toc-configure-dicer">6. Configure
+DICEr</a>
+<ul>
+<li><a href="#training-stages-explained" id="toc-training-stages-explained">Training stages explained</a></li>
+</ul></li>
+<li><a href="#train-the-model" id="toc-train-the-model">7. Train the
+model</a></li>
+<li><a href="#load-the-best-checkpoint" id="toc-load-the-best-checkpoint">8. Load the best checkpoint</a></li>
+<li><a href="#evaluate-cluster-quality" id="toc-evaluate-cluster-quality">9. Evaluate cluster quality</a>
+<ul>
+<li><a href="#dynamic-cluster-labelling" id="toc-dynamic-cluster-labelling">Dynamic cluster labelling</a></li>
+<li><a href="#cluster-outcome-summary" id="toc-cluster-outcome-summary">Cluster outcome summary</a></li>
+<li><a href="#auc" id="toc-auc">AUC</a></li>
+<li><a href="#chi-squared-test" id="toc-chi-squared-test">Chi-squared
+test</a></li>
+</ul></li>
+<li><a href="#figures" id="toc-figures">10. Figures</a>
+<ul>
+<li><a href="#figure-1-cluster-outcome-bar-chart" id="toc-figure-1-cluster-outcome-bar-chart">Figure 1 — Cluster outcome
+bar chart</a></li>
+<li><a href="#figure-2-roc-curve" id="toc-figure-2-roc-curve">Figure 2 —
+ROC curve</a></li>
+</ul></li>
+<li><a href="#summary-of-results" id="toc-summary-of-results">Summary of
+results</a></li>
+<li><a href="#references" id="toc-references">References</a></li>
+</ul>
+</div>
+
+<div id="overview" class="section level2">
+<h2>Overview</h2>
+<p>This vignette walks through a complete DICErClust workflow on the UCI
+Heart Failure Clinical Records dataset (Chicco &amp; Jurman 2020). By
+the end you will have:</p>
+<ul>
+<li>split 299 patients into training and test sets,</li>
+<li>trained DICEr to find two risk-stratified clusters,</li>
+<li>evaluated the clusters with an AUC and chi-squared test, and</li>
+<li>produced two publication-quality figures.</li>
+</ul>
+<p><strong>Approximate run time</strong> on a single CPU core: 15–20
+minutes (the training step is the bottleneck; all other steps are
+fast).</p>
+<hr />
+</div>
+<div id="load-dicerclust" class="section level2">
+<h2>1. Load DICErClust</h2>
+<p>DICErClust is distributed as a source tarball. Install it once with
+<code>install.packages()</code>, then load it like any other
+package.</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="do">## Install from local tarball (run once):</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="co"># install.packages(</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="co">#   &quot;/path/to/DICErClust_0.1.1.tar.gz&quot;,</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="co">#   repos = NULL, type = &quot;source&quot;</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="co"># )</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(DICErClust)</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(ggplot2)</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(pROC)</span></code></pre></div>
+<hr />
+</div>
+<div id="download-the-uci-heart-failure-dataset" class="section level2">
+<h2>2. Download the UCI Heart Failure dataset</h2>
+<p>Chicco &amp; Jurman (2020) collected 299 heart-failure patients from
+the Faisalabad Institute of Cardiology in Pakistan. The dataset contains
+12 clinical features and a binary outcome <code>DEATH_EVENT</code> (1 =
+died during follow-up; 0 = survived). It is freely available from the
+UCI Machine Learning Repository (dataset #519).</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>hf_url  <span class="ot">&lt;-</span> <span class="fu">paste0</span>(</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;https://archive.ics.uci.edu/ml/&quot;</span>,</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;machine-learning-databases/00519/&quot;</span>,</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;heart_failure_clinical_records_dataset.csv&quot;</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>hf_dest <span class="ot">&lt;-</span> <span class="fu">tempfile</span>(<span class="at">fileext =</span> <span class="st">&quot;.csv&quot;</span>)</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="fu">download.file</span>(hf_url, hf_dest, <span class="at">quiet =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>hf <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(hf_dest)</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(<span class="fu">sprintf</span>(<span class="st">&quot;Rows: %d   Columns: %d</span><span class="sc">\n</span><span class="st">&quot;</span>, <span class="fu">nrow</span>(hf), <span class="fu">ncol</span>(hf)))</span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">table</span>(<span class="at">DEATH_EVENT =</span> hf<span class="sc">$</span>DEATH_EVENT))</span></code></pre></div>
+<p>The dataset is small but class-imbalanced: roughly 68% of patients
+survived (DEATH_EVENT = 0) and 32% died (DEATH_EVENT = 1).</p>
+<hr />
+</div>
+<div id="feature-engineering" class="section level2">
+<h2>3. Feature engineering</h2>
+<p>DICEr expects the input to be split into <strong>two</strong> feature
+matrices:</p>
+<table>
+<colgroup>
+<col width="33%" />
+<col width="41%" />
+<col width="25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Matrix</th>
+<th>Contents</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>data_x</code></td>
+<td>Continuous laboratory / physiological measurements</td>
+<td>Encoder input: the LSTM compresses these into a low-dimensional
+latent representation used for clustering</td>
+</tr>
+<tr class="even">
+<td><code>data_v</code></td>
+<td>Binary demographic / comorbidity indicators</td>
+<td>Auxiliary outcome-head input: the likelihood-ratio test assesses
+whether the cluster explains outcome <strong>above and beyond</strong>
+these covariates</td>
+</tr>
+</tbody>
+</table>
+<p>This design mirrors real-world EHR practice: <code>data_x</code>
+captures time-varying lab values while <code>data_v</code> captures
+static patient characteristics.</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="do">## Continuous lab features → LSTM encoder (data_x)</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>x_cols <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">&quot;age&quot;</span>, <span class="st">&quot;creatinine_phosphokinase&quot;</span>, <span class="st">&quot;ejection_fraction&quot;</span>,</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;platelets&quot;</span>, <span class="st">&quot;serum_creatinine&quot;</span>, <span class="st">&quot;serum_sodium&quot;</span>, <span class="st">&quot;time&quot;</span>)</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="do">## Binary demographic indicators → outcome head (data_v)</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>v_cols <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">&quot;anaemia&quot;</span>, <span class="st">&quot;diabetes&quot;</span>, <span class="st">&quot;high_blood_pressure&quot;</span>, <span class="st">&quot;sex&quot;</span>, <span class="st">&quot;smoking&quot;</span>)</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a><span class="do">## Min-max scale continuous features to [0, 1].</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a><span class="do">## Scaling prevents any single lab value from dominating the MSE</span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a><span class="do">## reconstruction loss relative to others.</span></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>scale_01 <span class="ot">&lt;-</span> <span class="cf">function</span>(x) {</span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>  r <span class="ot">&lt;-</span> <span class="fu">range</span>(x, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="fu">diff</span>(r) <span class="sc">==</span> <span class="dv">0</span>) <span class="fu">return</span>(x <span class="sc">*</span> <span class="dv">0</span>)</span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>  (x <span class="sc">-</span> r[<span class="dv">1</span>]) <span class="sc">/</span> <span class="fu">diff</span>(r)</span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a>X_x <span class="ot">&lt;-</span> <span class="fu">apply</span>(<span class="fu">as.matrix</span>(hf[, x_cols]), <span class="dv">2</span>, scale_01)  <span class="co"># 299 × 7, numeric</span></span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a>X_v <span class="ot">&lt;-</span> <span class="fu">apply</span>(<span class="fu">as.matrix</span>(hf[, v_cols]), <span class="dv">2</span>, as.numeric) <span class="co"># 299 × 5, binary as float</span></span>
+<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a><span class="do">## Note: data_v *must* be stored as numeric (float), not integer.</span></span>
+<span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a><span class="do">## torch_tensor() infers dtype from R storage mode; integer columns produce</span></span>
+<span id="cb3-22"><a href="#cb3-22" aria-hidden="true" tabindex="-1"></a><span class="do">## int64 tensors that are incompatible with the float32 model weights.</span></span>
+<span id="cb3-23"><a href="#cb3-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-24"><a href="#cb3-24" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(<span class="fu">sprintf</span>(<span class="st">&quot;data_x: %d × %d</span><span class="sc">\n</span><span class="st">data_v: %d × %d</span><span class="sc">\n</span><span class="st">&quot;</span>,</span>
+<span id="cb3-25"><a href="#cb3-25" aria-hidden="true" tabindex="-1"></a>            <span class="fu">nrow</span>(X_x), <span class="fu">ncol</span>(X_x), <span class="fu">nrow</span>(X_v), <span class="fu">ncol</span>(X_v)))</span>
+<span id="cb3-26"><a href="#cb3-26" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-27"><a href="#cb3-27" aria-hidden="true" tabindex="-1"></a>n_x <span class="ot">&lt;-</span> <span class="fu">ncol</span>(X_x)  <span class="co"># 7  continuous predictors</span></span>
+<span id="cb3-28"><a href="#cb3-28" aria-hidden="true" tabindex="-1"></a>n_v <span class="ot">&lt;-</span> <span class="fu">ncol</span>(X_v)  <span class="co"># 5  binary demographics</span></span>
+<span id="cb3-29"><a href="#cb3-29" aria-hidden="true" tabindex="-1"></a>outcome <span class="ot">&lt;-</span> hf<span class="sc">$</span>DEATH_EVENT</span></code></pre></div>
+<hr />
+</div>
+<div id="stratified-train-test-split" class="section level2">
+<h2>4. Stratified train / test split</h2>
+<p>A 70 / 30 stratified split preserves the ~32% event rate in both
+partitions, which is important given the small sample size.</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1111</span>)</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>idx_death <span class="ot">&lt;-</span> <span class="fu">which</span>(outcome <span class="sc">==</span> <span class="dv">1</span>)</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>idx_alive <span class="ot">&lt;-</span> <span class="fu">which</span>(outcome <span class="sc">==</span> <span class="dv">0</span>)</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>train_idx <span class="ot">&lt;-</span> <span class="fu">sort</span>(<span class="fu">c</span>(</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">sample</span>(idx_death, <span class="fu">floor</span>(<span class="fl">0.70</span> <span class="sc">*</span> <span class="fu">length</span>(idx_death))),</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">sample</span>(idx_alive, <span class="fu">floor</span>(<span class="fl">0.70</span> <span class="sc">*</span> <span class="fu">length</span>(idx_alive)))</span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>))</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>test_idx <span class="ot">&lt;-</span> <span class="fu">setdiff</span>(<span class="fu">seq_len</span>(<span class="fu">nrow</span>(hf)), train_idx)</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(<span class="fu">sprintf</span>(<span class="st">&quot;Train: %d patients  (deaths: %d, %.0f%%)</span><span class="sc">\n</span><span class="st">&quot;</span>,</span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>            <span class="fu">length</span>(train_idx), <span class="fu">sum</span>(outcome[train_idx]),</span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>            <span class="dv">100</span> <span class="sc">*</span> <span class="fu">mean</span>(outcome[train_idx])))</span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(<span class="fu">sprintf</span>(<span class="st">&quot;Test : %d patients  (deaths: %d, %.0f%%)</span><span class="sc">\n</span><span class="st">&quot;</span>,</span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>            <span class="fu">length</span>(test_idx),  <span class="fu">sum</span>(outcome[test_idx]),</span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>            <span class="dv">100</span> <span class="sc">*</span> <span class="fu">mean</span>(outcome[test_idx])))</span></code></pre></div>
+<hr />
+</div>
+<div id="serialise-data-in-dicerclust-format" class="section level2">
+<h2>5. Serialise data in DICErClust format</h2>
+<p><code>DICEr()</code> reads training and test sets from RDS files.
+Each file must contain a length-3 list:</p>
+<ol style="list-style-type: decimal">
+<li><code>data_x</code> — numeric matrix, shape <em>n</em> ×
+<em>p</em></li>
+<li><code>data_v</code> — numeric matrix, shape <em>n</em> ×
+<em>q</em></li>
+<li><code>data_y</code> — integer vector of 0/1 outcomes, length
+<em>n</em></li>
+</ol>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>data_dir <span class="ot">&lt;-</span> <span class="fu">file.path</span>(<span class="fu">tempdir</span>(), <span class="st">&quot;dice_hf&quot;</span>)</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="fu">dir.create</span>(data_dir, <span class="at">showWarnings =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="fu">saveRDS</span>(</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">list</span>(X_x[train_idx, ], X_v[train_idx, ], <span class="fu">as.integer</span>(outcome[train_idx])),</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">file.path</span>(data_dir, <span class="st">&quot;hf_train.rds&quot;</span>)</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a><span class="fu">saveRDS</span>(</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">list</span>(X_x[test_idx, ], X_v[test_idx, ], <span class="fu">as.integer</span>(outcome[test_idx])),</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">file.path</span>(data_dir, <span class="st">&quot;hf_test.rds&quot;</span>)</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
+<hr />
+</div>
+<div id="configure-dicer" class="section level2">
+<h2>6. Configure DICEr</h2>
+<p>The argument list controls both the architecture and the training
+schedule.</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>args <span class="ot">&lt;-</span> <span class="fu">list</span>(</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">seed              =</span> <span class="dv">1111</span>,          <span class="co"># reproducibility seed</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">input_path        =</span> data_dir,      <span class="co"># directory containing RDS files</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">filename_train    =</span> <span class="st">&quot;hf_train.rds&quot;</span>,</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">filename_test     =</span> <span class="st">&quot;hf_test.rds&quot;</span>,</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>  <span class="do">## ── Architecture ──────────────────────────────────────────</span></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">n_input_fea       =</span> n_x,          <span class="co"># 7 continuous LSTM input features</span></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">n_hidden_fea      =</span> <span class="dv">4</span>,            <span class="co"># LSTM latent dimension (7 → 4)</span></span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">lstm_layer        =</span> <span class="dv">1</span>,            <span class="co"># single LSTM layer</span></span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">lstm_dropout      =</span> <span class="fl">0.0</span>,          <span class="co"># no dropout (small dataset)</span></span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>  <span class="at">K_clusters        =</span> <span class="dv">2</span>,            <span class="co"># binary risk partition: high vs. low</span></span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>  <span class="do">## ── Auxiliary features ────────────────────────────────────</span></span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>  <span class="at">n_dummy_demov_fea =</span> n_v,          <span class="co"># 5 binary demographic covariates</span></span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a>  <span class="do">## ── Hardware ──────────────────────────────────────────────</span></span>
+<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a>  <span class="at">cuda              =</span> <span class="cn">FALSE</span>,        <span class="co"># set TRUE for GPU acceleration</span></span>
+<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a>  <span class="do">## ── Optimiser ─────────────────────────────────────────────</span></span>
+<span id="cb6-21"><a href="#cb6-21" aria-hidden="true" tabindex="-1"></a>  <span class="at">lr                =</span> <span class="fl">1e-4</span>,         <span class="co"># Adam learning rate</span></span>
+<span id="cb6-22"><a href="#cb6-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-23"><a href="#cb6-23" aria-hidden="true" tabindex="-1"></a>  <span class="do">## ── Training schedule ─────────────────────────────────────</span></span>
+<span id="cb6-24"><a href="#cb6-24" aria-hidden="true" tabindex="-1"></a>  <span class="at">init_AE_epoch     =</span> <span class="dv">5</span>,            <span class="co"># Stage 1: autoencoder warm-up epochs</span></span>
+<span id="cb6-25"><a href="#cb6-25" aria-hidden="true" tabindex="-1"></a>  <span class="at">iter              =</span> <span class="dv">30</span>,           <span class="co"># Stage 2: number of clustering iterations</span></span>
+<span id="cb6-26"><a href="#cb6-26" aria-hidden="true" tabindex="-1"></a>  <span class="at">epoch_in_iter     =</span> <span class="dv">2</span>,            <span class="co"># gradient-update epochs per iteration</span></span>
+<span id="cb6-27"><a href="#cb6-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-28"><a href="#cb6-28" aria-hidden="true" tabindex="-1"></a>  <span class="do">## ── Loss weights ──────────────────────────────────────────</span></span>
+<span id="cb6-29"><a href="#cb6-29" aria-hidden="true" tabindex="-1"></a>  <span class="do">## Combined loss: L = λ_AE·L_AE + λ_clf·L_classifier</span></span>
+<span id="cb6-30"><a href="#cb6-30" aria-hidden="true" tabindex="-1"></a>  <span class="do">##                  + λ_out·L_outcome + λ_p·L_p_value</span></span>
+<span id="cb6-31"><a href="#cb6-31" aria-hidden="true" tabindex="-1"></a>  <span class="do">## L_p_value = 3.841 − G penalises non-significant cluster configurations</span></span>
+<span id="cb6-32"><a href="#cb6-32" aria-hidden="true" tabindex="-1"></a>  <span class="do">## (G is the LRT statistic; 3.841 is the χ²(1) critical value at α = 0.05)</span></span>
+<span id="cb6-33"><a href="#cb6-33" aria-hidden="true" tabindex="-1"></a>  <span class="at">lambda_AE         =</span> <span class="fl">1.0</span>,</span>
+<span id="cb6-34"><a href="#cb6-34" aria-hidden="true" tabindex="-1"></a>  <span class="at">lambda_classifier =</span> <span class="fl">1.0</span>,</span>
+<span id="cb6-35"><a href="#cb6-35" aria-hidden="true" tabindex="-1"></a>  <span class="at">lambda_outcome    =</span> <span class="fl">1.0</span>,</span>
+<span id="cb6-36"><a href="#cb6-36" aria-hidden="true" tabindex="-1"></a>  <span class="at">lambda_p_value    =</span> <span class="fl">1.0</span></span>
+<span id="cb6-37"><a href="#cb6-37" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
+<div id="training-stages-explained" class="section level3">
+<h3>Training stages explained</h3>
+<p>DICEr runs three sequential stages:</p>
+<ol style="list-style-type: decimal">
+<li><p><strong>LSTM autoencoder warm-up</strong>
+(<code>init_AE_epoch</code> epochs): trains the encoder and decoder to
+reconstruct <code>data_x</code>, establishing a compact latent
+representation before any clustering begins.</p></li>
+<li><p><strong>Joint optimisation</strong> (<code>iter</code> iterations
+× <code>epoch_in_iter</code> epochs each): alternates between</p>
+<ol style="list-style-type: lower-alpha">
+<li>k-means clustering in the LSTM latent space, and</li>
+<li>gradient updates minimising the combined four-component loss. After
+each k-means step the cluster with the highest <code>data_y = 1</code>
+rate is relabelled cluster 0 (the high-risk cluster).</li>
+</ol></li>
+<li><p><strong>Model selection</strong>: saves the checkpoint with the
+lowest test negative log-likelihood that <em>also</em> satisfies the
+likelihood-ratio test p &lt; 0.05 between at least one cluster
+pair.</p></li>
+</ol>
+<hr />
+</div>
+</div>
+<div id="train-the-model" class="section level2">
+<h2>7. Train the model</h2>
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="do">## DICEr writes output files relative to the working directory.</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="do">## We temporarily switch to tempdir() to keep them self-contained.</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>old_wd <span class="ot">&lt;-</span> <span class="fu">setwd</span>(<span class="fu">tempdir</span>())</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="fu">suppressWarnings</span>(<span class="fu">DICEr</span>(args))</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a><span class="fu">setwd</span>(old_wd)</span></code></pre></div>
+<p>Output is written to <code>hn_4_K_2/part2_AE_nhidden_4/</code>
+relative to the working directory used during training. The key files
+are:</p>
+<ul>
+<li><code>data_train_iter.rds</code> — training-set data frame with
+cluster assignments (<code>C</code>)</li>
+<li><code>data_test_iter.rds</code> — test-set data frame with cluster
+assignments (<code>pred_C</code>)</li>
+</ul>
+<hr />
+</div>
+<div id="load-the-best-checkpoint" class="section level2">
+<h2>8. Load the best checkpoint</h2>
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>part2_dir <span class="ot">&lt;-</span> <span class="fu">file.path</span>(<span class="fu">tempdir</span>(), <span class="st">&quot;hn_4_K_2&quot;</span>, <span class="st">&quot;part2_AE_nhidden_4&quot;</span>)</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="sc">!</span><span class="fu">file.exists</span>(<span class="fu">file.path</span>(part2_dir, <span class="st">&quot;data_train_iter.rds&quot;</span>))) {</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">stop</span>(</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;No checkpoint found — the p &lt; 0.05 criterion was not met in &quot;</span>,</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>    args<span class="sc">$</span>iter, <span class="st">&quot; iterations.  Increase args$iter and rerun.&quot;</span></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>res_train <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(<span class="fu">file.path</span>(part2_dir, <span class="st">&quot;data_train_iter.rds&quot;</span>))</span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>res_test  <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(<span class="fu">file.path</span>(part2_dir, <span class="st">&quot;data_test_iter.rds&quot;</span>))</span></code></pre></div>
+<blockquote>
+<p><strong>Note on <code>C</code> vs <code>pred_C</code>:</strong>
+<code>data_test$C</code> is initialised to 0 inside <code>DICEr()</code>
+and is never updated during training. Always use
+<code>data_test$pred_C</code> (nearest-centroid assignments) for
+test-set evaluation.</p>
+</blockquote>
+<hr />
+</div>
+<div id="evaluate-cluster-quality" class="section level2">
+<h2>9. Evaluate cluster quality</h2>
+<p>The code below uses pre-computed results from the reference run (seed
+= 1111, 30 iterations) so the vignette builds without retraining. When
+you run <code>DICEr()</code> yourself the results will be loaded from
+the checkpoint you just produced.</p>
+<div id="dynamic-cluster-labelling" class="section level3">
+<h3>Dynamic cluster labelling</h3>
+<p>k-means spatial boundaries may assign a different cluster
+<em>index</em> to the high-mortality group in training versus test, so
+labels should be assigned within each split based on the observed death
+rate.</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>label_by_rate <span class="ot">&lt;-</span> <span class="cf">function</span>(df) {</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>  rates <span class="ot">&lt;-</span> <span class="fu">tapply</span>(df<span class="sc">$</span>death, df<span class="sc">$</span>cluster, mean)</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>  hi    <span class="ot">&lt;-</span> <span class="fu">as.integer</span>(<span class="fu">names</span>(<span class="fu">which.max</span>(rates)))</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>  df<span class="sc">$</span>Cluster <span class="ot">&lt;-</span> <span class="fu">factor</span>(</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>    <span class="fu">ifelse</span>(df<span class="sc">$</span>cluster <span class="sc">==</span> hi, <span class="st">&quot;High-risk&quot;</span>, <span class="st">&quot;Low-risk&quot;</span>),</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">levels =</span> <span class="fu">c</span>(<span class="st">&quot;High-risk&quot;</span>, <span class="st">&quot;Low-risk&quot;</span>)</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>  df</span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>train_df <span class="ot">&lt;-</span> <span class="fu">label_by_rate</span>(train_df)</span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>test_df  <span class="ot">&lt;-</span> <span class="fu">label_by_rate</span>(test_df)</span></code></pre></div>
+</div>
+<div id="cluster-outcome-summary" class="section level3">
+<h3>Cluster outcome summary</h3>
+<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>summarise_clusters <span class="ot">&lt;-</span> <span class="cf">function</span>(df, split_name) {</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">do.call</span>(rbind, <span class="fu">lapply</span>(<span class="fu">split</span>(df, df<span class="sc">$</span>Cluster), <span class="cf">function</span>(d) {</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>    <span class="fu">data.frame</span>(</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>      <span class="at">Split     =</span> split_name,</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>      <span class="at">Cluster   =</span> <span class="fu">as.character</span>(d<span class="sc">$</span>Cluster[<span class="dv">1</span>]),</span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>      <span class="at">N         =</span> <span class="fu">nrow</span>(d),</span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>      <span class="at">Deaths    =</span> <span class="fu">sum</span>(d<span class="sc">$</span>death),</span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>      <span class="at">DeathRate =</span> <span class="fu">round</span>(<span class="fu">mean</span>(d<span class="sc">$</span>death), <span class="dv">3</span>)</span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>  }))</span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a>cluster_summary <span class="ot">&lt;-</span> <span class="fu">rbind</span>(</span>
+<span id="cb10-14"><a href="#cb10-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise_clusters</span>(train_df, <span class="st">&quot;Train&quot;</span>),</span>
+<span id="cb10-15"><a href="#cb10-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise_clusters</span>(test_df,  <span class="st">&quot;Test&quot;</span>)</span>
+<span id="cb10-16"><a href="#cb10-16" aria-hidden="true" tabindex="-1"></a>)[, <span class="fu">c</span>(<span class="st">&quot;Split&quot;</span>, <span class="st">&quot;Cluster&quot;</span>, <span class="st">&quot;N&quot;</span>, <span class="st">&quot;Deaths&quot;</span>, <span class="st">&quot;DeathRate&quot;</span>)]</span>
+<span id="cb10-17"><a href="#cb10-17" aria-hidden="true" tabindex="-1"></a><span class="fu">rownames</span>(cluster_summary) <span class="ot">&lt;-</span> <span class="cn">NULL</span></span>
+<span id="cb10-18"><a href="#cb10-18" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(cluster_summary)</span></code></pre></div>
+</div>
+<div id="auc" class="section level3">
+<h3>AUC</h3>
+<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>test_score <span class="ot">&lt;-</span> <span class="fu">as.numeric</span>(test_df<span class="sc">$</span>Cluster <span class="sc">==</span> <span class="st">&quot;High-risk&quot;</span>)</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>test_roc   <span class="ot">&lt;-</span> <span class="fu">roc</span>(test_df<span class="sc">$</span>death, test_score, <span class="at">quiet =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>test_auc   <span class="ot">&lt;-</span> <span class="fu">as.numeric</span>(<span class="fu">auc</span>(test_roc))</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(<span class="fu">sprintf</span>(<span class="st">&quot;Test AUC: %.4f</span><span class="sc">\n</span><span class="st">&quot;</span>, test_auc))</span></code></pre></div>
+</div>
+<div id="chi-squared-test" class="section level3">
+<h3>Chi-squared test</h3>
+<div class="sourceCode" id="cb12"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>ct        <span class="ot">&lt;-</span> <span class="fu">table</span>(<span class="at">Cluster =</span> test_df<span class="sc">$</span>Cluster, <span class="at">Death =</span> test_df<span class="sc">$</span>death)</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>chisq_res <span class="ot">&lt;-</span> <span class="fu">suppressWarnings</span>(<span class="fu">chisq.test</span>(ct))</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(ct)</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(<span class="fu">sprintf</span>(<span class="st">&quot;Chi-squared = %.3f, df = %d, p %s</span><span class="sc">\n</span><span class="st">&quot;</span>,</span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>            chisq_res<span class="sc">$</span>statistic,</span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>            chisq_res<span class="sc">$</span>parameter,</span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>            <span class="fu">ifelse</span>(chisq_res<span class="sc">$</span>p.value <span class="sc">&lt;</span> <span class="fl">0.001</span>, <span class="st">&quot;&lt; 0.001&quot;</span>,</span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>                   <span class="fu">sprintf</span>(<span class="st">&quot;= %.4f&quot;</span>, chisq_res<span class="sc">$</span>p.value))))</span></code></pre></div>
+<p>An AUC of 0.823 and a chi-squared p-value &lt; 0.001 indicate that
+DICEr has identified two clusters with a strong and statistically
+significant difference in mortality rate: <strong>71.9%</strong> in the
+High-risk cluster versus <strong>10.3%</strong> in the Low-risk
+cluster.</p>
+<hr />
+</div>
+</div>
+<div id="figures" class="section level2">
+<h2>10. Figures</h2>
+<div id="figure-1-cluster-outcome-bar-chart" class="section level3">
+<h3>Figure 1 — Cluster outcome bar chart</h3>
+<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>te_sum <span class="ot">&lt;-</span> <span class="fu">summarise_clusters</span>(test_df, <span class="st">&quot;Test&quot;</span>)</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(te_sum, <span class="fu">aes</span>(<span class="at">x =</span> Cluster, <span class="at">y =</span> DeathRate, <span class="at">fill =</span> Cluster)) <span class="sc">+</span></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_col</span>(<span class="at">width =</span> <span class="fl">0.5</span>, <span class="at">colour =</span> <span class="st">&quot;black&quot;</span>, <span class="at">linewidth =</span> <span class="fl">0.4</span>) <span class="sc">+</span></span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_text</span>(<span class="fu">aes</span>(<span class="at">label =</span> <span class="fu">paste0</span>(Deaths, <span class="st">&quot;/&quot;</span>, N)),</span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>            <span class="at">vjust =</span> <span class="sc">-</span><span class="fl">0.4</span>, <span class="at">size =</span> <span class="dv">4</span>) <span class="sc">+</span></span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_fill_manual</span>(</span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">values =</span> <span class="fu">c</span>(<span class="st">&quot;High-risk&quot;</span> <span class="ot">=</span> <span class="st">&quot;#d73027&quot;</span>, <span class="st">&quot;Low-risk&quot;</span> <span class="ot">=</span> <span class="st">&quot;#4575b4&quot;</span>)</span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">+</span></span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_y_continuous</span>(</span>
+<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a>    <span class="at">labels =</span> scales<span class="sc">::</span><span class="fu">percent_format</span>(),</span>
+<span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a>    <span class="at">limits =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">1</span>)</span>
+<span id="cb13-13"><a href="#cb13-13" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">+</span></span>
+<span id="cb13-14"><a href="#cb13-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(</span>
+<span id="cb13-15"><a href="#cb13-15" aria-hidden="true" tabindex="-1"></a>    <span class="at">title   =</span> <span class="st">&quot;DEATH_EVENT rate by DICEr cluster (test set)&quot;</span>,</span>
+<span id="cb13-16"><a href="#cb13-16" aria-hidden="true" tabindex="-1"></a>    <span class="at">x       =</span> <span class="st">&quot;Cluster&quot;</span>,</span>
+<span id="cb13-17"><a href="#cb13-17" aria-hidden="true" tabindex="-1"></a>    <span class="at">y       =</span> <span class="st">&quot;Proportion deceased&quot;</span>,</span>
+<span id="cb13-18"><a href="#cb13-18" aria-hidden="true" tabindex="-1"></a>    <span class="at">caption =</span> <span class="st">&quot;UCI Heart Failure Clinical Records  |  DICErClust 0.1.1&quot;</span></span>
+<span id="cb13-19"><a href="#cb13-19" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">+</span></span>
+<span id="cb13-20"><a href="#cb13-20" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_bw</span>(<span class="at">base_size =</span> <span class="dv">13</span>) <span class="sc">+</span></span>
+<span id="cb13-21"><a href="#cb13-21" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">&quot;none&quot;</span>)</span></code></pre></div>
+</div>
+<div id="figure-2-roc-curve" class="section level3">
+<h3>Figure 2 — ROC curve</h3>
+<div class="sourceCode" id="cb14"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>roc_df <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">FPR =</span> <span class="dv">1</span> <span class="sc">-</span> test_roc<span class="sc">$</span>specificities,</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">TPR =</span> test_roc<span class="sc">$</span>sensitivities</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(roc_df, <span class="fu">aes</span>(<span class="at">x =</span> FPR, <span class="at">y =</span> TPR)) <span class="sc">+</span></span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="at">colour =</span> <span class="st">&quot;#d73027&quot;</span>, <span class="at">linewidth =</span> <span class="dv">1</span>) <span class="sc">+</span></span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_abline</span>(<span class="at">linetype =</span> <span class="st">&quot;dashed&quot;</span>, <span class="at">colour =</span> <span class="st">&quot;grey50&quot;</span>) <span class="sc">+</span></span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">annotate</span>(<span class="st">&quot;text&quot;</span>, <span class="at">x =</span> <span class="fl">0.55</span>, <span class="at">y =</span> <span class="fl">0.15</span>,</span>
+<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a>           <span class="at">label =</span> <span class="fu">sprintf</span>(<span class="st">&quot;AUC = %.3f&quot;</span>, test_auc),</span>
+<span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a>           <span class="at">size =</span> <span class="dv">5</span>, <span class="at">colour =</span> <span class="st">&quot;#d73027&quot;</span>) <span class="sc">+</span></span>
+<span id="cb14-12"><a href="#cb14-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(</span>
+<span id="cb14-13"><a href="#cb14-13" aria-hidden="true" tabindex="-1"></a>    <span class="at">title   =</span> <span class="st">&quot;ROC curve — DICEr cluster vs. DEATH_EVENT (test set)&quot;</span>,</span>
+<span id="cb14-14"><a href="#cb14-14" aria-hidden="true" tabindex="-1"></a>    <span class="at">x       =</span> <span class="st">&quot;1 − Specificity (FPR)&quot;</span>,</span>
+<span id="cb14-15"><a href="#cb14-15" aria-hidden="true" tabindex="-1"></a>    <span class="at">y       =</span> <span class="st">&quot;Sensitivity (TPR)&quot;</span>,</span>
+<span id="cb14-16"><a href="#cb14-16" aria-hidden="true" tabindex="-1"></a>    <span class="at">caption =</span> <span class="st">&quot;UCI Heart Failure Clinical Records  |  DICErClust 0.1.1&quot;</span></span>
+<span id="cb14-17"><a href="#cb14-17" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">+</span></span>
+<span id="cb14-18"><a href="#cb14-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_bw</span>(<span class="at">base_size =</span> <span class="dv">13</span>)</span></code></pre></div>
+<hr />
+</div>
+</div>
+<div id="summary-of-results" class="section level2">
+<h2>Summary of results</h2>
+<table>
+<thead>
+<tr class="header">
+<th>Metric</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Best checkpoint iteration</td>
+<td>19</td>
+</tr>
+<tr class="even">
+<td>LRT p-value at checkpoint</td>
+<td>0.0100</td>
+</tr>
+<tr class="odd">
+<td>Test negative log-likelihood</td>
+<td>0.6493</td>
+</tr>
+<tr class="even">
+<td>Test AUC</td>
+<td>0.823</td>
+</tr>
+<tr class="odd">
+<td>High-risk mortality (test)</td>
+<td>71.9% (23/32)</td>
+</tr>
+<tr class="even">
+<td>Low-risk mortality (test)</td>
+<td>10.3% (6/58)</td>
+</tr>
+<tr class="odd">
+<td>Chi-squared statistic</td>
+<td>32.99</td>
+</tr>
+<tr class="even">
+<td>Chi-squared p-value</td>
+<td>&lt; 0.001</td>
+</tr>
+</tbody>
+</table>
+<hr />
+</div>
+<div id="references" class="section level2">
+<h2>References</h2>
+<p>Chicco D, Jurman G (2020). “Machine learning can predict survival of
+patients with heart failure from serum creatinine and ejection fraction
+alone.” <em>BMC Medical Informatics and Decision Making</em>,
+<strong>20</strong>, 16. <a href="doi:10.1186/s12911-020-1023-5" class="uri">doi:10.1186/s12911-020-1023-5</a></p>
+<p>Dua D, Graff C (2019). UCI Machine Learning Repository. University of
+California, Irvine, School of Information and Computer Sciences. <a href="https://archive.ics.uci.edu/ml/datasets/Heart+failure+clinical+records" class="uri">https://archive.ics.uci.edu/ml/datasets/Heart+failure+clinical+records</a></p>
+<p>Huang Y, Du C, Zhu F, <em>et al.</em> (2021). “Self-supervised deep
+clustering of patient subgroups for heart failure with preserved
+ejection fraction.” <em>Journal of the American Medical Informatics
+Association</em>, <strong>28</strong>, 2394–2403. <a href="doi:10.1093/jamia/ocab203" class="uri">doi:10.1093/jamia/ocab203</a></p>
+</div>
+
+
+
+<!-- code folding -->
+
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>
