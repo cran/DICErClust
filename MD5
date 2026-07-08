@@ -1,4 +1,4 @@
-b5aa3c1ec97de720814f370542c199e1 *DESCRIPTION
+06b37d4e1ed7f290bf0e6fdff159ae0c *DESCRIPTION
 c2965e938cc755a10393feab1b8c405c *LICENSE
 5d6981f8716d4b647b9837a3883e76f4 *NAMESPACE
 d41d8cd98f00b204e9800998ecf8427e *R/DICErClust-package.R
@@ -18,13 +18,14 @@ bc0a13b30adb374e361234de55822cfa *R/func_analysis_test_error_D0406.R
 85aa7909feee927129d53ba3ae3c6edc *R/update_testset_R_C_M_K.R
 aa2b478428b26eeb0eace67b62b9b0f8 *README.md
 06506f3eaa1cc9dbfb3f942c46da1ac8 *build/vignette.rds
+d2f767a893cc6a0cf19e0928e23eaa9b *inst/CITATION
 21a21507b60376ed556dc0f7b309b049 *inst/WORDLIST
 055996e31f7c96465a097b907ed64e19 *inst/doc/DICEr-introduction.R
 1639bbde6ba06446ce8314f30140c9ec *inst/doc/DICEr-introduction.Rmd
-bf14c886be80f7cc158205b39e4704aa *inst/doc/DICEr-introduction.html
+98e8091159e4c7ae33eddb2bd3a87c5b *inst/doc/DICEr-introduction.html
 d5923b1969b4b208678ecad29ae34ffc *inst/doc/heart-failure-example.R
 deb1892b55019c14529cdaceba122742 *inst/doc/heart-failure-example.Rmd
-b090a9729098c226b5ac70c5d8dd42a2 *inst/doc/heart-failure-example.html
+2ce5fddcd62189d8fb859b18b3687f05 *inst/doc/heart-failure-example.html
 b9e888f800ecd8ae368803f06e7edc72 *man/DICEr.Rd
 ac7195341c6e8c2bded434559b4a179c *man/DecoderRNN.Rd
 b3ba855f8282c340bee09342d4fe1d19 *man/EncoderRNN.Rd
